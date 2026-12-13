@@ -88,7 +88,7 @@ public interface ClientItemStorageTooltip extends ClientTooltipComponent, Select
                     tooltipY,
                     DefaultTooltipPositioner.INSTANCE,
                     selectedItem.get(DataComponents.TOOLTIP_STYLE),
-                    true);
+                    1);
         }
     }
 

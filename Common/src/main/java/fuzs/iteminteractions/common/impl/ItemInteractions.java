@@ -78,8 +78,7 @@ public class ItemInteractions implements ModConstructor {
 
     @Override
     public void onRegisterDataPackRegistries(DataPackRegistriesContext context) {
-        // TODO This should be registered as a reloadable registry; when possible in NeoForge.
-        context.registerRegistry(ItemStorage.Definition.REGISTRY_KEY, ItemStorage.Definition.DIRECT_CODEC);
+        context.registerReloadableRegistry(ItemStorage.Definition.REGISTRY_KEY, ItemStorage.Definition.DIRECT_CODEC);
     }
 
     @Override

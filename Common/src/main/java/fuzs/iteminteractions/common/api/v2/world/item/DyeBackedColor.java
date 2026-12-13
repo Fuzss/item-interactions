@@ -7,6 +7,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.Lifecycle;
 import net.minecraft.util.ARGB;
+import net.minecraft.util.CommonColors;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.material.MapColor;
 import org.jspecify.annotations.Nullable;
@@ -30,7 +31,7 @@ public final class DyeBackedColor {
             DyeBackedColor::serialize);
     private static final BiMap<DyeColor, DyeBackedColor> LEGACY_FORMAT_TO_COLOR = Stream.of(DyeColor.values())
             .collect(ImmutableBiMap.toImmutableBiMap(Function.identity(),
-                    (DyeColor color) -> new DyeBackedColor(color.getTextureDiffuseColor(), color.getName())));
+                    (DyeColor color) -> new DyeBackedColor(CommonColors.TEXTURE_TINT_COLORS.pick(color), color.getName())));
     private static final Map<String, DyeBackedColor> NAMED_COLORS = LEGACY_FORMAT_TO_COLOR.values()
             .stream()
             .collect(ImmutableMap.toImmutableMap((DyeBackedColor color) -> color.name, Function.identity()));

@@ -50,7 +50,6 @@ public class ItemInteractionsClient implements ClientModConstructor {
                 .register(ItemSlotMouseActionHandler::onBeforeKeyPress);
         PlaySoundEvents.AT_ENTITY.register(ClientEventHandler::onPlaySoundAtEntity);
         ItemTooltipCallback.EVENT.register(ClientEventHandler::onItemTooltip);
-        ScreenEvents.afterInit(AbstractContainerScreen.class).register(ClientEventHandler::onAfterInit);
         ClientPlayerNetworkEvents.LEAVE.register(ClientEventHandler::onPlayerLeave);
     }
 

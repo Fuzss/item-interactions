@@ -4,9 +4,9 @@ import fuzs.iteminteractions.common.api.v2.world.inventory.tooltip.BundleContent
 import fuzs.iteminteractions.common.impl.client.helper.ItemStorageTooltipHelper;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientBundleTooltip;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -128,13 +128,13 @@ public class ClientBundleContentsTooltip extends ClientBundleTooltip implements 
         int itemVisualOrderIndex = shownItems.size() - slotNum;
         boolean hasHighlight = !hasOverflowSprite && itemVisualOrderIndex == this.contents.getSelectedItemIndex();
         if (hasHighlight) {
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_HIGHLIGHT_BACK_SPRITE, drawX, drawY, 24, 24);
+            graphics.blitSprite(GuiPipeline.TEXTURED, SLOT_HIGHLIGHT_BACK_SPRITE, drawX, drawY, 24, 24);
         } else {
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_BACKGROUND_SPRITE, drawX, drawY, 24, 24);
+            graphics.blitSprite(GuiPipeline.TEXTURED, SLOT_BACKGROUND_SPRITE, drawX, drawY, 24, 24);
         }
 
         if (hasOverflowSprite) {
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED,
+            graphics.blitSprite(GuiPipeline.TEXTURED,
                     ClientItemStorageTooltip.ELLIPSIS_SPRITE,
                     drawX + 4,
                     drawY + 4,
@@ -151,7 +151,7 @@ public class ClientBundleContentsTooltip extends ClientBundleTooltip implements 
         }
 
         if (hasHighlight) {
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_HIGHLIGHT_FRONT_SPRITE, drawX, drawY, 24, 24);
+            graphics.blitSprite(GuiPipeline.TEXTURED, SLOT_HIGHLIGHT_FRONT_SPRITE, drawX, drawY, 24, 24);
         }
     }
 
@@ -204,13 +204,13 @@ public class ClientBundleContentsTooltip extends ClientBundleTooltip implements 
      */
     public void extractCustomProgressbar(int x, int y, Font font, GuiGraphicsExtractor graphics, Fraction weight) {
         int progressBarWidth = this.getWidth(font);
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED,
+        graphics.blitSprite(GuiPipeline.TEXTURED,
                 getProgressBarTexture(weight),
                 x + PROGRESSBAR_BORDER,
                 y,
                 this.getCustomProgressBarFill(weight, progressBarWidth),
                 PROGRESSBAR_HEIGHT);
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED,
+        graphics.blitSprite(GuiPipeline.TEXTURED,
                 PROGRESSBAR_BORDER_SPRITE,
                 x,
                 y,
@@ -229,7 +229,7 @@ public class ClientBundleContentsTooltip extends ClientBundleTooltip implements 
      */
     public int getCustomProgressBarFill(Fraction weight, int progressBarWidth) {
         int progressBarFill = progressBarWidth - PROGRESSBAR_BORDER * 2;
-        return Mth.clamp(Mth.mulAndTruncate(weight, progressBarFill), 0, progressBarFill);
+        return Math.clamp(Mth.mulAndTruncate(weight, progressBarFill), 0, progressBarFill);
     }
 
     /**

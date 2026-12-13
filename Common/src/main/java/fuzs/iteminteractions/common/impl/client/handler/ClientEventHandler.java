@@ -5,7 +5,6 @@ import fuzs.iteminteractions.common.api.v2.client.gui.screens.inventory.tooltip.
 import fuzs.iteminteractions.common.api.v2.world.item.storage.ItemStorageHolder;
 import fuzs.iteminteractions.common.impl.ItemInteractions;
 import fuzs.iteminteractions.common.impl.client.gui.CustomItemSlotMouseAction;
-import fuzs.iteminteractions.common.impl.client.gui.ItemStorageMouseActions;
 import fuzs.iteminteractions.common.impl.config.ClientConfig;
 import fuzs.iteminteractions.common.impl.init.ModRegistry;
 import fuzs.iteminteractions.common.impl.network.client.ServerboundContainerClientInputMessage;
@@ -60,7 +59,7 @@ public class ClientEventHandler {
 
     private static boolean isDragging() {
         if (Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?> screen) {
-            for (ItemSlotMouseAction itemMouseAction : screen.itemSlotMouseActions) {
+            for (ItemSlotMouseAction itemMouseAction : ItemSlotMouseActionHandler.getItemSlotMouseActions(screen)) {
                 if (itemMouseAction instanceof CustomItemSlotMouseAction customMouseAction
                         && customMouseAction.isDragging()) {
                     return true;
@@ -92,10 +91,6 @@ public class ClientEventHandler {
                         SelectedItemPreviewProvider.getItemNameWithCount(tooltipLines.getFirst(), contentsCount));
             }
         }
-    }
-
-    public static void onAfterInit(AbstractContainerScreen<?> screen, int screenWidth, int screenHeight) {
-        screen.itemSlotMouseActions.addFirst(new ItemStorageMouseActions(screen));
     }
 
     public static void onPlayerLeave(LocalPlayer player, MultiPlayerGameMode multiPlayerGameMode, Connection connection) {

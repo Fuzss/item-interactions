@@ -9,7 +9,6 @@ import fuzs.puzzleslib.common.api.network.v4.PlayerSet;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.server.ReloadableServerResources;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -31,7 +30,7 @@ public final class ItemStorageManager {
     /**
      * @see net.minecraft.world.item.crafting.RecipeMap#create(HolderLookup)
      */
-    public static void onServerResourcesLoad(ReloadableServerResources serverResources, RegistryAccess registries) {
+    public static void onServerResourcesLoad(RegistryAccess registries) {
         Map<Item, ItemStorage> providers = new IdentityHashMap<>();
         registries.lookupOrThrow(ItemStorage.Definition.REGISTRY_KEY)
                 .listElements()

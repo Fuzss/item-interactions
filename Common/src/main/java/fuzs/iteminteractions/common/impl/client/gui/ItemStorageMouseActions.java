@@ -14,12 +14,14 @@ import fuzs.iteminteractions.common.impl.world.item.component.SelectedItem;
 import fuzs.puzzleslib.common.api.network.v4.MessageSender;
 import net.minecraft.client.gui.BundleMouseActions;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -68,17 +70,15 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
 
     @Override
     public void onExtractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
-        this.extractSlotHighlights(guiGraphics, mouseX, mouseY, AbstractContainerScreen.SLOT_HIGHLIGHT_BACK_SPRITE);
+        this.extractSlotHighlights(guiGraphics, mouseX, mouseY, SlotWidget.SLOT_HIGHLIGHT_BACK_SPRITE);
         ItemStack itemStack = this.getHoveredSlotTooltipItem();
         ItemStorageHolder holder = ItemStorageHolder.ofItem(itemStack);
         if (this.allowModification(holder, itemStack)) {
             guiGraphics.setTooltipForNextFrame(this.screen.getFont(),
-                    this.screen.getTooltipFromContainerItem(itemStack),
-                    itemStack.getTooltipImage(),
+                    itemStack,
+                    DefaultTooltipPositioner.INSTANCE,
                     mouseX,
-                    mouseY,
-                    itemStack.get(DataComponents.TOOLTIP_STYLE),
-                    true);
+                    mouseY);
         }
     }
 
@@ -92,8 +92,13 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
         for (Slot slot : this.screen.getMenu().slots) {
             if (slot.isHighlightable() && this.clickedDraggingSlots.contains(slot)) {
                 // slots will sometimes be added to dragged slots when simply clicking on a slot, so don't render our overlay then
-                if (this.clickedDraggingSlots.size() > 1 || !this.screen.isHovering(slot, mouseX, mouseY)) {
-                    guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, slot.x - 4, slot.y - 4, 24, 24);
+                if (this.clickedDraggingSlots.size() > 1 || !this.screen.isHovering(slot.x,
+                        slot.y,
+                        16,
+                        16,
+                        mouseX,
+                        mouseY)) {
+                    guiGraphics.blitSprite(GuiPipeline.TEXTURED, sprite, slot.x - 4, slot.y - 4, 24, 24);
                 }
             }
         }
@@ -120,7 +125,7 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
 
     @Override
     public void onExtractForeground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
-        this.extractSlotHighlights(guiGraphics, mouseX, mouseY, AbstractContainerScreen.SLOT_HIGHLIGHT_FRONT_SPRITE);
+        this.extractSlotHighlights(guiGraphics, mouseX, mouseY, SlotWidget.SLOT_HIGHLIGHT_FRONT_SPRITE);
     }
 
     @Override
@@ -136,12 +141,12 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
         this.clearDraggingSlots();
         ItemStorageHolder holder = ItemStorageHolder.ofItem(itemStack);
         if (holder.allowModification(itemStack, this.minecraft.player)) {
-            Slot slot = this.screen.getHoveredSlot(event.x(), event.y());
-            if (slot != null) {
+            SlotWidget hoveredSlot = this.screen.getHoveredSlot();
+            if (hoveredSlot != null) {
                 ClickActionScheme scheme = this.getControlScheme();
                 this.clickAction = this.getClickActionFromScheme(scheme,
                         event.button(),
-                        slot,
+                        hoveredSlot.slot(),
                         holder,
                         itemStack,
                         this.minecraft.player);
@@ -268,12 +273,13 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
                 return false;
             }
 
-            Slot slot = this.screen.getHoveredSlot(event.x(), event.y());
+            SlotWidget hoveredSlot = this.screen.getHoveredSlot();
+            Slot slot = hoveredSlot != null ? hoveredSlot.slot() : null;
             if (slot != null && this.screen.getMenu().canDragTo(slot) && !this.allDraggingSlots.contains(slot)) {
                 if (this.shouldSlotBeClicked(this.clickAction, slot, holder, itemStack, this.minecraft.player)) {
                     this.clickedDraggingSlots.add(slot);
                     int buttonNum = AbstractContainerScreen.getContainerClickButton(event);
-                    this.screen.slotClicked(slot, slot.index, buttonNum, ContainerInput.PICKUP);
+                    this.screen.slotClicked(hoveredSlot, slot.index, buttonNum, ContainerInput.PICKUP);
                 }
 
                 this.allDraggingSlots.add(slot);
@@ -316,13 +322,14 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
             return false;
         }
 
-        Slot slot = this.screen.hoveredSlot;
+        SlotWidget hoveredSlot = this.screen.getHoveredSlot();
+        Slot slot = hoveredSlot != null ? hoveredSlot.slot() : null;
         if (slot != null && ItemInteractions.CONFIG.get(ClientConfig.class).extractSingleItemOnly()) {
             if (this.allowModification(ItemStorageHolder.ofItem(itemStack), slot, slotIndex, itemStack)) {
                 int wheel = this.onMouseScroll(scrollX, scrollY);
                 if (wheel != 0) {
                     int buttonNum = this.getMouseButtonFromWheel(wheel);
-                    this.screen.slotClicked(slot, slot.index, buttonNum, ContainerInput.PICKUP);
+                    this.screen.slotClicked(hoveredSlot, slot.index, buttonNum, ContainerInput.PICKUP);
                 }
 
                 return true;
@@ -414,7 +421,9 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
 
         ItemStack storageItem = this.getStorageItem(slotIndex, itemStack);
         ItemStorageHolder storageHolder = ItemStorageHolder.ofItem(storageItem);
-        if (!this.allowModification(storageHolder, this.screen.hoveredSlot, slotIndex, storageItem)) {
+        SlotWidget hoveredSlot = this.screen.getHoveredSlot();
+        Slot slot = hoveredSlot != null ? hoveredSlot.slot() : null;
+        if (!this.allowModification(storageHolder, slot, slotIndex, storageItem)) {
             return false;
         }
 
@@ -470,7 +479,8 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
     }
 
     private void playButtonClickSound(SoundEvent sound) {
-        this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(sound, 1.0F));
+        this.minecraft.getSoundManager()
+                .play(SimpleSoundInstance.forUI(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound)));
     }
 
     private boolean pushNestedStorageItem(ItemStorageHolder holder, OptionalInt slotIndex, ItemStack itemStack) {

@@ -12,7 +12,8 @@ multiloader {
             "AbstractContainerScreenMixin",
             "GuiGraphicsExtractorMixin",
             "ItemStackMixin",
-            "MultiPlayerGameModeMixin"
+            "MultiPlayerGameModeMixin",
+            "SlotWidgetMixin"
         )
     }
 }

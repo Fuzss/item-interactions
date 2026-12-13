@@ -13,8 +13,7 @@ public class ItemInteractionsNeoForge {
 
     public ItemInteractionsNeoForge() {
         ModConstructor.construct(ItemInteractions.MOD_ID, ItemInteractions::new);
-        // TODO This should be registered as a reloadable registry; when possible in NeoForge.
         DataProviderBuilder.ofBuiltIn(ItemInteractions.DEVELOPMENT_ID, PackType.SERVER_DATA)
-                .add(ItemStorage.Definition.REGISTRY_KEY, new ModItemStorageProvider());
+                .addReloadableBootstrap(ItemStorage.Definition.REGISTRY_KEY, new ModItemStorageProvider());
     }
 }

@@ -3,7 +3,7 @@ package fuzs.iteminteractions.common.impl.client.helper;
 import fuzs.iteminteractions.common.api.v2.world.item.storage.ItemStorageHolder;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.util.ARGB;
+import net.minecraft.client.renderer.blockentity.AbstractSignRenderer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -22,7 +22,7 @@ public enum ItemDecorationsType {
     }
 
     ItemDecorationsType(String string, DyeColor dyeColor) {
-        this(string, ARGB.opaque(dyeColor.getTextColor()));
+        this(string, AbstractSignRenderer.BRIGHT_TEXT_COLORS.pick(dyeColor));
     }
 
     ItemDecorationsType(String string, int color) {

@@ -1,30 +1,41 @@
 package fuzs.iteminteractions.common.impl.client.handler;
 
 import fuzs.iteminteractions.common.impl.client.gui.CustomItemSlotMouseAction;
+import fuzs.iteminteractions.common.impl.client.gui.ItemStorageScreen;
 import fuzs.puzzleslib.common.api.event.v1.core.EventResult;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.ItemSlotMouseAction;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
 
+import java.util.List;
 import java.util.OptionalInt;
 
 public class ItemSlotMouseActionHandler {
 
-    public static void onAfterBackground(AbstractContainerScreen<?> screen, GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
-        for (ItemSlotMouseAction itemMouseAction : screen.itemSlotMouseActions) {
+    public static void onAfterBackground(AbstractContainerScreen<?> screen, GuiGraphicsExtractor guiGraphics) {
+        for (ItemSlotMouseAction itemMouseAction : getItemSlotMouseActions(screen)) {
             if (itemMouseAction instanceof CustomItemSlotMouseAction customMouseAction) {
-                customMouseAction.onExtractBackground(guiGraphics, mouseX, mouseY, partialTicks);
+                customMouseAction.onExtractBackground(guiGraphics,
+                        guiGraphics.mouseX(),
+                        guiGraphics.mouseY(),
+                        guiGraphics.partialTicks());
             }
         }
     }
 
-    public static void onAfterForeground(AbstractContainerScreen<?> screen, GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
-        for (ItemSlotMouseAction itemMouseAction : screen.itemSlotMouseActions) {
+    public static void onAfterForeground(AbstractContainerScreen<?> screen, GuiGraphicsExtractor guiGraphics) {
+        for (ItemSlotMouseAction itemMouseAction : getItemSlotMouseActions(screen)) {
             if (itemMouseAction instanceof CustomItemSlotMouseAction customMouseAction) {
-                customMouseAction.onExtractForeground(guiGraphics, mouseX, mouseY, partialTicks);
+                customMouseAction.onExtractForeground(guiGraphics,
+                        guiGraphics.mouseX(),
+                        guiGraphics.mouseY(),
+                        guiGraphics.partialTicks());
             }
         }
     }
@@ -32,7 +43,7 @@ public class ItemSlotMouseActionHandler {
     public static EventResult onBeforeMouseClicked(AbstractContainerScreen<?> screen, MouseButtonEvent event) {
         ItemStack itemHeldByCursor = screen.getMenu().getCarried();
         if (!itemHeldByCursor.isEmpty()) {
-            for (ItemSlotMouseAction itemMouseAction : screen.itemSlotMouseActions) {
+            for (ItemSlotMouseAction itemMouseAction : getItemSlotMouseActions(screen)) {
                 if (itemMouseAction instanceof CustomItemSlotMouseAction customMouseAction && customMouseAction.matches(
                         itemHeldByCursor) && customMouseAction.onMouseClicked(event,
                         OptionalInt.empty(),
@@ -42,13 +53,14 @@ public class ItemSlotMouseActionHandler {
             }
         }
 
-        if (screen.hoveredSlot != null && screen.hoveredSlot.hasItem()) {
-            for (ItemSlotMouseAction itemMouseAction : screen.itemSlotMouseActions) {
-                if (itemMouseAction.matches(screen.hoveredSlot)
+        Slot hoveredSlot = getHoveredSlot(screen);
+        if (hoveredSlot != null && hoveredSlot.hasItem()) {
+            for (ItemSlotMouseAction itemMouseAction : getItemSlotMouseActions(screen)) {
+                if (itemMouseAction.matches(hoveredSlot)
                         && itemMouseAction instanceof CustomItemSlotMouseAction customMouseAction
                         && customMouseAction.onMouseClicked(event,
-                        OptionalInt.of(screen.hoveredSlot.index),
-                        screen.hoveredSlot.getItem())) {
+                        OptionalInt.of(hoveredSlot.index),
+                        hoveredSlot.getItem())) {
                     return EventResult.INTERRUPT;
                 }
             }
@@ -60,7 +72,7 @@ public class ItemSlotMouseActionHandler {
     public static EventResult onBeforeMouseRelease(AbstractContainerScreen<?> screen, MouseButtonEvent event) {
         ItemStack itemHeldByCursor = screen.getMenu().getCarried();
         if (!itemHeldByCursor.isEmpty()) {
-            for (ItemSlotMouseAction itemMouseAction : screen.itemSlotMouseActions) {
+            for (ItemSlotMouseAction itemMouseAction : getItemSlotMouseActions(screen)) {
                 if (itemMouseAction instanceof CustomItemSlotMouseAction customMouseAction && customMouseAction.matches(
                         itemHeldByCursor) && customMouseAction.onMouseReleased(event,
                         OptionalInt.empty(),
@@ -70,13 +82,14 @@ public class ItemSlotMouseActionHandler {
             }
         }
 
-        if (screen.hoveredSlot != null && screen.hoveredSlot.hasItem()) {
-            for (ItemSlotMouseAction itemMouseAction : screen.itemSlotMouseActions) {
-                if (itemMouseAction.matches(screen.hoveredSlot)
+        Slot hoveredSlot = getHoveredSlot(screen);
+        if (hoveredSlot != null && hoveredSlot.hasItem()) {
+            for (ItemSlotMouseAction itemMouseAction : getItemSlotMouseActions(screen)) {
+                if (itemMouseAction.matches(hoveredSlot)
                         && itemMouseAction instanceof CustomItemSlotMouseAction customMouseAction
                         && customMouseAction.onMouseReleased(event,
-                        OptionalInt.of(screen.hoveredSlot.index),
-                        screen.hoveredSlot.getItem())) {
+                        OptionalInt.of(hoveredSlot.index),
+                        hoveredSlot.getItem())) {
                     return EventResult.INTERRUPT;
                 }
             }
@@ -88,7 +101,7 @@ public class ItemSlotMouseActionHandler {
     public static EventResult onBeforeMouseDragged(AbstractContainerScreen<?> screen, MouseButtonEvent event, double dragX, double dragY) {
         ItemStack itemHeldByCursor = screen.getMenu().getCarried();
         if (!itemHeldByCursor.isEmpty()) {
-            for (ItemSlotMouseAction itemMouseAction : screen.itemSlotMouseActions) {
+            for (ItemSlotMouseAction itemMouseAction : getItemSlotMouseActions(screen)) {
                 if (itemMouseAction instanceof CustomItemSlotMouseAction customMouseAction && customMouseAction.matches(
                         itemHeldByCursor) && customMouseAction.onMouseDragged(event,
                         dragX,
@@ -100,15 +113,16 @@ public class ItemSlotMouseActionHandler {
             }
         }
 
-        if (screen.hoveredSlot != null && screen.hoveredSlot.hasItem()) {
-            for (ItemSlotMouseAction itemMouseAction : screen.itemSlotMouseActions) {
-                if (itemMouseAction.matches(screen.hoveredSlot)
+        Slot hoveredSlot = getHoveredSlot(screen);
+        if (hoveredSlot != null && hoveredSlot.hasItem()) {
+            for (ItemSlotMouseAction itemMouseAction : getItemSlotMouseActions(screen)) {
+                if (itemMouseAction.matches(hoveredSlot)
                         && itemMouseAction instanceof CustomItemSlotMouseAction customMouseAction
                         && customMouseAction.onMouseDragged(event,
                         dragX,
                         dragY,
-                        OptionalInt.of(screen.hoveredSlot.index),
-                        screen.hoveredSlot.getItem())) {
+                        OptionalInt.of(hoveredSlot.index),
+                        hoveredSlot.getItem())) {
                     return EventResult.INTERRUPT;
                 }
             }
@@ -121,7 +135,7 @@ public class ItemSlotMouseActionHandler {
         // The hovered slot case for this event is already handled by vanilla.
         ItemStack itemHeldByCursor = screen.getMenu().getCarried();
         if (!itemHeldByCursor.isEmpty()) {
-            for (ItemSlotMouseAction itemMouseAction : screen.itemSlotMouseActions) {
+            for (ItemSlotMouseAction itemMouseAction : getItemSlotMouseActions(screen)) {
                 if (itemMouseAction instanceof CustomItemSlotMouseAction customMouseAction && customMouseAction.matches(
                         itemHeldByCursor)) {
                     customMouseAction.onMouseScrolled(horizontalAmount,
@@ -139,7 +153,7 @@ public class ItemSlotMouseActionHandler {
     public static EventResult onBeforeKeyPress(AbstractContainerScreen<?> screen, KeyEvent keyEvent) {
         ItemStack itemHeldByCursor = screen.getMenu().getCarried();
         if (!itemHeldByCursor.isEmpty()) {
-            for (ItemSlotMouseAction itemMouseAction : screen.itemSlotMouseActions) {
+            for (ItemSlotMouseAction itemMouseAction : getItemSlotMouseActions(screen)) {
                 if (itemMouseAction instanceof CustomItemSlotMouseAction customMouseAction && customMouseAction.matches(
                         itemHeldByCursor) && customMouseAction.onKeyPressed(keyEvent,
                         OptionalInt.empty(),
@@ -149,18 +163,28 @@ public class ItemSlotMouseActionHandler {
             }
         }
 
-        if (screen.hoveredSlot != null && screen.hoveredSlot.hasItem()) {
-            for (ItemSlotMouseAction itemMouseAction : screen.itemSlotMouseActions) {
-                if (itemMouseAction.matches(screen.hoveredSlot)
+        Slot hoveredSlot = getHoveredSlot(screen);
+        if (hoveredSlot != null && hoveredSlot.hasItem()) {
+            for (ItemSlotMouseAction itemMouseAction : getItemSlotMouseActions(screen)) {
+                if (itemMouseAction.matches(hoveredSlot)
                         && itemMouseAction instanceof CustomItemSlotMouseAction customMouseAction
                         && customMouseAction.onKeyPressed(keyEvent,
-                        OptionalInt.of(screen.hoveredSlot.index),
-                        screen.hoveredSlot.getItem())) {
+                        OptionalInt.of(hoveredSlot.index),
+                        hoveredSlot.getItem())) {
                     return EventResult.INTERRUPT;
                 }
             }
         }
 
         return EventResult.PASS;
+    }
+
+    public static List<ItemSlotMouseAction> getItemSlotMouseActions(AbstractContainerScreen<?> screen) {
+        return ((ItemStorageScreen) screen).iteminteractions$getItemSlotMouseActions().getAll();
+    }
+
+    private static @Nullable Slot getHoveredSlot(AbstractContainerScreen<?> screen) {
+        SlotWidget hoveredSlot = screen.getHoveredSlot();
+        return hoveredSlot != null ? hoveredSlot.slot() : null;
     }
 }

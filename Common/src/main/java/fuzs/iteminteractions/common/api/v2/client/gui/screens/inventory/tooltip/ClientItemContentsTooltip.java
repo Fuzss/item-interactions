@@ -8,9 +8,9 @@ import fuzs.iteminteractions.common.impl.config.SlotHighlight;
 import fuzs.iteminteractions.common.impl.world.item.component.SelectedItem;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientBundleTooltip;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.NonNullList;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
@@ -125,7 +125,7 @@ public class ClientItemContentsTooltip implements ClientItemStorageTooltip {
     }
 
     private void extractSprite(Font font, GuiGraphicsExtractor guiGraphics, int startX, int startY) {
-        guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED,
+        guiGraphics.blitSprite(GuiPipeline.TEXTURED,
                 CONTAINER_SPRITE,
                 startX,
                 startY,
@@ -184,7 +184,7 @@ public class ClientItemContentsTooltip implements ClientItemStorageTooltip {
 
     private void extractOverflowSlotContents(Font font, GuiGraphicsExtractor guiGraphics, int posX, int posY, int slotNum) {
         if (this.isOverflowSlot(slotNum)) {
-            guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED,
+            guiGraphics.blitSprite(GuiPipeline.TEXTURED,
                     ClientItemStorageTooltip.ELLIPSIS_SPRITE,
                     posX + 1,
                     posY + 1,

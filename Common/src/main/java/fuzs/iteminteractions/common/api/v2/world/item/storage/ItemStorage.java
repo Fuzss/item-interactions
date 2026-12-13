@@ -4,7 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import fuzs.iteminteractions.common.impl.ItemInteractions;
-import fuzs.puzzleslib.common.api.init.v3.registry.RegistryFactory;
+import fuzs.puzzleslib.common.api.init.v4.registry.BuiltInRegistryFactory;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
@@ -44,7 +44,7 @@ public interface ItemStorage {
     /**
      * The {@link ItemStorageType} registry.
      */
-    Registry<ItemStorageType<?>> REGISTRY = RegistryFactory.INSTANCE.createSynced(REGISTRY_KEY,
+    Registry<ItemStorageType<?>> REGISTRY = BuiltInRegistryFactory.INSTANCE.createSynced(REGISTRY_KEY,
             ItemInteractions.id("empty"));
     /**
      * Codec that additionally to the provider itself also includes the provider type.
