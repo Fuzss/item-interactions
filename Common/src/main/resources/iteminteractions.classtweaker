@@ -8,6 +8,8 @@ accessible  field   net/minecraft/client/gui/components/inventory/SlotWidget    
 mutable field   net/minecraft/client/gui/components/inventory/SlotWidget    itemSlotMouseAction Lnet/minecraft/client/gui/ItemSlotMouseAction;
 accessible  field   net/minecraft/client/gui/screens/inventory/AbstractContainerScreen  doubleclick Z
 accessible  method  net/minecraft/client/gui/screens/inventory/AbstractContainerScreen  getContainerClickButton (Lnet/minecraft/client/input/MouseButtonEvent;)I
+accessible  method  net/minecraft/client/gui/screens/inventory/AbstractContainerScreen  getFocusedSlotWidget    ()Lnet/minecraft/client/gui/components/inventory/SlotWidget;
+accessible  method  net/minecraft/client/gui/screens/inventory/AbstractContainerScreen  getSlotWidgetToMove ()Lnet/minecraft/client/gui/components/inventory/SlotWidget;
 accessible  class   net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen$CustomCreativeSlot
 accessible  field   net/minecraft/client/gui/screens/inventory/tooltip/ClientBundleTooltip  BUNDLE_EMPTY_DESCRIPTION    Lnet/minecraft/network/chat/Component;
 accessible  field   net/minecraft/client/gui/screens/inventory/tooltip/ClientBundleTooltip  BUNDLE_EMPTY_TEXT   Lnet/minecraft/network/chat/Component;

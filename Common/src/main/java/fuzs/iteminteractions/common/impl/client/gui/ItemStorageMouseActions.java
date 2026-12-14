@@ -8,13 +8,13 @@ import fuzs.iteminteractions.common.impl.client.helper.ItemDecorationsHelper;
 import fuzs.iteminteractions.common.impl.config.ClickActionScheme;
 import fuzs.iteminteractions.common.impl.config.ClientConfig;
 import fuzs.iteminteractions.common.impl.config.ServerConfig;
+import fuzs.iteminteractions.common.impl.config.SlotHighlight;
 import fuzs.iteminteractions.common.impl.network.client.ServerboundSelectedItemMessage;
 import fuzs.iteminteractions.common.impl.world.inventory.ItemSlot;
 import fuzs.iteminteractions.common.impl.world.item.component.SelectedItem;
 import fuzs.puzzleslib.common.api.network.v4.MessageSender;
 import net.minecraft.client.gui.BundleMouseActions;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
@@ -22,7 +22,6 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.Container;
@@ -40,6 +39,7 @@ import java.util.Objects;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.Stack;
+import java.util.function.Function;
 
 /**
  * @see BundleMouseActions
@@ -69,41 +69,17 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
     }
 
     @Override
-    public void onExtractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
-        this.extractSlotHighlights(guiGraphics, mouseX, mouseY, SlotWidget.SLOT_HIGHLIGHT_BACK_SPRITE);
+    public void onExtractBackground(GuiGraphicsExtractor graphics) {
+        this.extractSlotHighlights(graphics, SlotHighlight::getBackgroundExtractor);
         ItemStack itemStack = this.getHoveredSlotTooltipItem();
         ItemStorageHolder holder = ItemStorageHolder.ofItem(itemStack);
         if (this.allowModification(holder, itemStack)) {
-            guiGraphics.setTooltipForNextFrame(this.screen.getFont(),
+            graphics.setTooltipForNextFrame(this.screen.getFont(),
                     itemStack,
                     DefaultTooltipPositioner.INSTANCE,
-                    mouseX,
-                    mouseY);
+                    graphics.mouseX(),
+                    graphics.mouseY());
         }
-    }
-
-    private void extractSlotHighlights(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, Identifier sprite) {
-        if (this.clickedDraggingSlots.isEmpty()) {
-            return;
-        }
-
-        guiGraphics.pose().pushMatrix();
-        guiGraphics.pose().translate(this.screen.leftPos, this.screen.topPos);
-        for (Slot slot : this.screen.getMenu().slots) {
-            if (slot.isHighlightable() && this.clickedDraggingSlots.contains(slot)) {
-                // slots will sometimes be added to dragged slots when simply clicking on a slot, so don't render our overlay then
-                if (this.clickedDraggingSlots.size() > 1 || !this.screen.isHovering(slot.x,
-                        slot.y,
-                        16,
-                        16,
-                        mouseX,
-                        mouseY)) {
-                    guiGraphics.blitSprite(GuiPipeline.TEXTURED, sprite, slot.x - 4, slot.y - 4, 24, 24);
-                }
-            }
-        }
-
-        guiGraphics.pose().popMatrix();
     }
 
     /**
@@ -124,8 +100,47 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
     }
 
     @Override
-    public void onExtractForeground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
-        this.extractSlotHighlights(guiGraphics, mouseX, mouseY, SlotWidget.SLOT_HIGHLIGHT_FRONT_SPRITE);
+    public void onExtractForeground(GuiGraphicsExtractor graphics) {
+        this.extractSlotHighlights(graphics, SlotHighlight::getForegroundExtractor);
+    }
+
+    private void extractSlotHighlights(GuiGraphicsExtractor graphics, Function<SlotHighlight, SlotHighlight.HighlightExtractor> slotHighlight) {
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(this.screen.leftPos, this.screen.topPos);
+        this.extractClickedDraggingSlotHighlights(graphics, slotHighlight.apply(SlotHighlight.HIGHLIGHT));
+        this.extractSlotWidgetToMoveHighlight(graphics, slotHighlight.apply(SlotHighlight.SOLID));
+        graphics.pose().popMatrix();
+    }
+
+    private void extractClickedDraggingSlotHighlights(GuiGraphicsExtractor graphics, SlotHighlight.HighlightExtractor extractor) {
+        if (this.clickedDraggingSlots.isEmpty()) {
+            return;
+        }
+
+        SlotWidget slotWidget = this.screen.getSlotWidgetToMove();
+        Slot slot = slotWidget != null ? slotWidget.slot() : null;
+        for (Slot menuSlot : this.screen.getMenu().slots) {
+            if (menuSlot.isHighlightable() && this.clickedDraggingSlots.contains(menuSlot)) {
+                // Slots will sometimes be added to dragged slots when simply clicking on a slot, so don't render our overlay then.
+                if (this.clickedDraggingSlots.size() > 1 || slot != menuSlot) {
+                    extractor.extractRenderState(graphics, menuSlot);
+                }
+            }
+        }
+    }
+
+    private void extractSlotWidgetToMoveHighlight(GuiGraphicsExtractor graphics, SlotHighlight.HighlightExtractor extractor) {
+        if (!ItemInteractions.CONFIG.get(ClientConfig.class).itemTooltipKeyboardNavigation.isUsed()) {
+            return;
+        }
+
+        SlotWidget slotWidget = this.screen.getFocusedSlotWidget();
+        Slot slot = slotWidget != null ? slotWidget.slot() : null;
+        if (slot == null || !this.matches(slot)) {
+            return;
+        }
+
+        extractor.extractRenderState(graphics, slot);
     }
 
     @Override
@@ -322,14 +337,14 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
             return false;
         }
 
-        SlotWidget hoveredSlot = this.screen.getHoveredSlot();
-        Slot slot = hoveredSlot != null ? hoveredSlot.slot() : null;
+        SlotWidget slotWidget = this.screen.getHoveredSlot();
+        Slot slot = slotWidget != null ? slotWidget.slot() : null;
         if (slot != null && ItemInteractions.CONFIG.get(ClientConfig.class).extractSingleItemOnly()) {
             if (this.allowModification(ItemStorageHolder.ofItem(itemStack), slot, slotIndex, itemStack)) {
                 int wheel = this.onMouseScroll(scrollX, scrollY);
                 if (wheel != 0) {
                     int buttonNum = this.getMouseButtonFromWheel(wheel);
-                    this.screen.slotClicked(hoveredSlot, slot.index, buttonNum, ContainerInput.PICKUP);
+                    this.screen.slotClicked(slotWidget, slot.index, buttonNum, ContainerInput.PICKUP);
                 }
 
                 return true;
@@ -411,6 +426,10 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
 
     @Override
     public boolean onKeyPressed(KeyEvent event, OptionalInt slotIndex, ItemStack itemStack) {
+        if (!ItemInteractions.CONFIG.get(ClientConfig.class).itemTooltipKeyboardNavigation.isUsed()) {
+            return false;
+        }
+
         if (!ItemInteractions.CONFIG.get(ClientConfig.class).itemStorageTooltip.isUsed()) {
             return false;
         }
@@ -421,8 +440,8 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
 
         ItemStack storageItem = this.getStorageItem(slotIndex, itemStack);
         ItemStorageHolder storageHolder = ItemStorageHolder.ofItem(storageItem);
-        SlotWidget hoveredSlot = this.screen.getHoveredSlot();
-        Slot slot = hoveredSlot != null ? hoveredSlot.slot() : null;
+        SlotWidget slotWidget = this.screen.getFocusedSlotWidget();
+        Slot slot = slotWidget != null ? slotWidget.slot() : null;
         if (!this.allowModification(storageHolder, slot, slotIndex, storageItem)) {
             return false;
         }

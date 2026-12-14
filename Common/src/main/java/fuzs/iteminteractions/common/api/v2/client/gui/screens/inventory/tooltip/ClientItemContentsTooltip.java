@@ -26,10 +26,6 @@ public class ClientItemContentsTooltip implements ClientItemStorageTooltip {
      * The sprite used as the container background.
      */
     public static final Identifier CONTAINER_SPRITE = ItemInteractions.id("container/container");
-    /**
-     * The sprite used to highlight the selected slot.
-     */
-    public static final Identifier SLOT_SELECTION_SPRITE = ItemInteractions.id("container/slot_selection");
     private static final int BORDER_SIZE = 7;
     private static final int SLOT_SIZE = 18;
 
@@ -176,9 +172,9 @@ public class ClientItemContentsTooltip implements ClientItemStorageTooltip {
     private void extractHighlightSlotContents(Font font, GuiGraphicsExtractor guiGraphics, int posX, int posY, int slotNum) {
         if (this.isHighlightSlot(slotNum) && !this.isOverflowSlot(slotNum)) {
             SlotHighlight slotHighlight = ItemInteractions.CONFIG.get(ClientConfig.class).itemStorageHighlightSprite;
-            slotHighlight.blitBackSprite(guiGraphics, posX, posY);
+            slotHighlight.getBackgroundExtractor().extractRenderState(guiGraphics, posX, posY);
             this.extractSlot(font, guiGraphics, posX, posY, slotNum);
-            slotHighlight.blitFrontSprite(guiGraphics, posX, posY);
+            slotHighlight.getForegroundExtractor().extractRenderState(guiGraphics, posX, posY);
         }
     }
 

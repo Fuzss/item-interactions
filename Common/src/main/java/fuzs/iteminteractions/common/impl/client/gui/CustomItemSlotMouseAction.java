@@ -25,12 +25,12 @@ public interface CustomItemSlotMouseAction extends ItemSlotMouseAction {
     /**
      * This always runs regardless of {@link #matches(ItemStack)}
      */
-    void onExtractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks);
+    void onExtractBackground(GuiGraphicsExtractor graphics);
 
     /**
      * This always runs regardless of {@link #matches(ItemStack)}
      */
-    void onExtractForeground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks);
+    void onExtractForeground(GuiGraphicsExtractor graphics);
 
     boolean onMouseClicked(MouseButtonEvent event, OptionalInt slotIndex, ItemStack itemStack);
 
