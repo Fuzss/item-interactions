@@ -46,7 +46,7 @@ public class ClientConfig implements ConfigCore {
     })
     public ClickActionScheme controlScheme = ControlScheme.DEFAULT.controlScheme();
     @Config(description = {
-            "Allow navigating nested storage item contents by pressing any selection key while the respective item is highlighted on the current tooltip. Use backspace to return to the previous storage item contents.",
+            "Allow navigating nested storage item contents by pressing respective key while the item is highlighted on the current tooltip.",
             "Contents are only shown visually; they cannot be interacted with."
     })
     public boolean nestedItemTooltips = true;
