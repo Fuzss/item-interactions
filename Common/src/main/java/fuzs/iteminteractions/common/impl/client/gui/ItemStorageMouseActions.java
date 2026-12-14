@@ -16,14 +16,21 @@ import fuzs.puzzleslib.common.api.network.v4.MessageSender;
 import net.minecraft.client.gui.BundleMouseActions;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.inventory.SlotWidget;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.tooltip.BelowOrAboveWidgetTooltipPositioner;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -35,10 +42,7 @@ import org.joml.Vector2i;
 import org.joml.Vector2ic;
 import org.jspecify.annotations.Nullable;
 
-import java.util.Objects;
-import java.util.OptionalInt;
-import java.util.Set;
-import java.util.Stack;
+import java.util.*;
 import java.util.function.Function;
 
 /**
@@ -71,15 +75,6 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
     @Override
     public void onExtractBackground(GuiGraphicsExtractor graphics) {
         this.extractSlotHighlights(graphics, SlotHighlight::getBackgroundExtractor);
-        ItemStack itemStack = this.getHoveredSlotTooltipItem();
-        ItemStorageHolder holder = ItemStorageHolder.ofItem(itemStack);
-        if (this.allowModification(holder, itemStack)) {
-            graphics.setTooltipForNextFrame(this.screen.getFont(),
-                    itemStack,
-                    DefaultTooltipPositioner.INSTANCE,
-                    graphics.mouseX(),
-                    graphics.mouseY());
-        }
     }
 
     /**
@@ -102,6 +97,51 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
     @Override
     public void onExtractForeground(GuiGraphicsExtractor graphics) {
         this.extractSlotHighlights(graphics, SlotHighlight::getForegroundExtractor);
+        this.extractHoveredSlotTooltip(graphics);
+    }
+
+    private void extractHoveredSlotTooltip(GuiGraphicsExtractor graphics) {
+        ItemStack itemStack = this.getHoveredSlotTooltipItem();
+        ItemStorageHolder holder = ItemStorageHolder.ofItem(itemStack);
+        if (!this.allowModification(holder, itemStack)) {
+            return;
+        }
+
+        SlotWidget slotWidget = this.screen.getFocusedSlotWidget();
+        if (slotWidget != null) {
+            Slot slot = slotWidget.slot();
+            ScreenRectangle screenRectangle = new ScreenRectangle(this.screen.leftPos + slot.x - 1,
+                    this.screen.topPos + slot.y - 1,
+                    18,
+                    18);
+            this.submitItemTooltip(graphics,
+                    itemStack,
+                    new BelowOrAboveWidgetTooltipPositioner(screenRectangle),
+                    slot.x,
+                    slot.y);
+        } else {
+            this.submitItemTooltip(graphics,
+                    itemStack,
+                    DefaultTooltipPositioner.INSTANCE,
+                    graphics.mouseX(),
+                    graphics.mouseY());
+        }
+    }
+
+    private void submitItemTooltip(GuiGraphicsExtractor graphics, ItemStack itemStack, ClientTooltipPositioner positioner, int posX, int posY) {
+        List<FormattedCharSequence> tooltipLines = Screen.getTooltipFromItem(this.minecraft, itemStack)
+                .stream()
+                .map(Component::getVisualOrderText)
+                .toList();
+        graphics.setTooltipForNextFrame(this.screen.getFont(),
+                tooltipLines,
+                itemStack.getTooltipImage(),
+                positioner,
+                posX,
+                posY,
+                true,
+                itemStack.get(DataComponents.TOOLTIP_STYLE),
+                1);
     }
 
     private void extractSlotHighlights(GuiGraphicsExtractor graphics, Function<SlotHighlight, SlotHighlight.HighlightExtractor> slotHighlight) {
@@ -426,7 +466,13 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
 
     @Override
     public boolean onKeyPressed(KeyEvent event, OptionalInt slotIndex, ItemStack itemStack) {
+        SlotWidget slotWidget = this.screen.getFocusedSlotWidget();
+        Slot slot = slotWidget != null ? slotWidget.slot() : null;
         if (!ItemInteractions.CONFIG.get(ClientConfig.class).itemTooltipKeyboardNavigation.isUsed()) {
+            if (slot != null) {
+                this.onStopHovering(slot, true);
+            }
+
             return false;
         }
 
@@ -440,8 +486,6 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
 
         ItemStack storageItem = this.getStorageItem(slotIndex, itemStack);
         ItemStorageHolder storageHolder = ItemStorageHolder.ofItem(storageItem);
-        SlotWidget slotWidget = this.screen.getFocusedSlotWidget();
-        Slot slot = slotWidget != null ? slotWidget.slot() : null;
         if (!this.allowModification(storageHolder, slot, slotIndex, storageItem)) {
             return false;
         }
@@ -449,17 +493,17 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
         if (ItemInteractions.CONFIG.get(ClientConfig.class).nestedItemTooltips) {
             if (event.isSelection()) {
                 if (this.pushNestedStorageItem(storageHolder, slotIndex, storageItem)) {
-                    this.playButtonClickSound(SoundEvents.ITEM_FRAME_ADD_ITEM);
+                    this.playUISound(SoundEvents.ITEM_FRAME_ADD_ITEM);
                 } else {
-                    this.playButtonClickSound(SoundEvents.BUNDLE_INSERT_FAIL);
+                    this.playUISound(SoundEvents.BUNDLE_INSERT_FAIL);
                 }
 
                 return true;
             } else if (event.key() == InputConstants.KEY_BACKSPACE) {
                 if (this.popNestedStorageItem(slotIndex, itemStack)) {
-                    this.playButtonClickSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM);
+                    this.playUISound(SoundEvents.ITEM_FRAME_REMOVE_ITEM);
                 } else {
-                    this.playButtonClickSound(SoundEvents.BUNDLE_INSERT_FAIL);
+                    this.playUISound(SoundEvents.BUNDLE_INSERT_FAIL);
                 }
 
                 return true;
@@ -497,7 +541,7 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
                 originalItem : this.nestedStorageItem.peek().item();
     }
 
-    private void playButtonClickSound(SoundEvent sound) {
+    private void playUISound(SoundEvent sound) {
         this.minecraft.getSoundManager()
                 .play(SimpleSoundInstance.forUI(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound)));
     }
@@ -540,10 +584,19 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
 
     @Override
     public void onStopHovering(Slot slot) {
-        if (!ItemInteractions.CONFIG.get(ClientConfig.class).itemHeldByCursorTooltip.isUsed()) {
-            this.clearNestedStorageItem(slot.getItem());
-            super.onStopHovering(slot);
+        this.onStopHovering(slot, false);
+    }
+
+    private void onStopHovering(Slot slot, boolean playUISound) {
+        if (ItemInteractions.CONFIG.get(ClientConfig.class).itemHeldByCursorTooltip.isUsed()) {
+            return;
         }
+
+        if (this.clearNestedStorageItem(slot.getItem()) && playUISound) {
+            this.playUISound(SoundEvents.ITEM_FRAME_REMOVE_ITEM);
+        }
+
+        super.onStopHovering(slot);
     }
 
     /**
@@ -560,7 +613,7 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
         }
     }
 
-    private void clearNestedStorageItem(ItemStack itemStack) {
+    private boolean clearNestedStorageItem(ItemStack itemStack) {
         if (!this.nestedStorageItem.isEmpty()) {
             // Attempt resetting the selected item on the client so it's inline with the server again to avoid desyncing.
             int slotNum = this.nestedStorageItem.getFirst().slotNum();
@@ -568,9 +621,11 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
                     .storage()
                     .toggleSelectedItem(itemStack, this.minecraft.player, slotNum, false);
             this.nestedStorageItem.clear();
+            return true;
         }
 
         this.nestedStorageItemSlot = OptionalInt.of(-1);
+        return false;
     }
 
     @Override
