@@ -46,5 +46,7 @@ public interface CustomItemSlotMouseAction extends ItemSlotMouseAction {
 
     boolean onMouseScrolled(double scrollX, double scrollY, OptionalInt slotIndex, ItemStack itemStack);
 
-    boolean onKeyPressed(KeyEvent event, OptionalInt slotIndex, ItemStack itemStack);
+    boolean onBeforeKeyPressed(KeyEvent event, OptionalInt slotIndex, ItemStack itemStack);
+
+    void onAfterKeyPressed(KeyEvent event, OptionalInt slotIndex, ItemStack itemStack);
 }

@@ -12,7 +12,9 @@ import fuzs.iteminteractions.common.impl.config.SlotHighlight;
 import fuzs.iteminteractions.common.impl.network.client.ServerboundSelectedItemMessage;
 import fuzs.iteminteractions.common.impl.world.inventory.ItemSlot;
 import fuzs.iteminteractions.common.impl.world.item.component.SelectedItem;
+import fuzs.puzzleslib.common.api.client.key.v1.KeyMappingHelper;
 import fuzs.puzzleslib.common.api.network.v4.MessageSender;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.BundleMouseActions;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.inventory.SlotWidget;
@@ -45,10 +47,23 @@ import org.jspecify.annotations.Nullable;
 import java.util.*;
 import java.util.function.Function;
 
-/**
- * @see BundleMouseActions
- */
 public class ItemStorageMouseActions extends BundleMouseActions implements CustomItemSlotMouseAction {
+    public static final KeyMapping SCROLL_CONTENTS_UP_KEY_MAPPING = KeyMappingHelper.registerKeyMapping(ItemInteractions.id(
+            "scroll_contents_up"), InputConstants.KEY_W);
+    public static final KeyMapping SCROLL_CONTENTS_DOWN_KEY_MAPPING = KeyMappingHelper.registerKeyMapping(
+            ItemInteractions.id("scroll_contents_down"),
+            InputConstants.KEY_S);
+    public static final KeyMapping SCROLL_CONTENTS_LEFT_KEY_MAPPING = KeyMappingHelper.registerKeyMapping(
+            ItemInteractions.id("scroll_contents_left"),
+            InputConstants.KEY_A);
+    public static final KeyMapping SCROLL_CONTENTS_RIGHT_KEY_MAPPING = KeyMappingHelper.registerKeyMapping(
+            ItemInteractions.id("scroll_contents_right"),
+            InputConstants.KEY_D);
+    public static final KeyMapping PUSH_NESTED_ITEM_KEY_MAPPING = KeyMappingHelper.registerKeyMapping(ItemInteractions.id(
+            "push_nested_item"), InputConstants.KEY_C);
+    public static final KeyMapping POP_NESTED_ITEM_KEY_MAPPING = KeyMappingHelper.registerKeyMapping(ItemInteractions.id(
+            "pop_nested_item"), InputConstants.KEY_X);
+
     private final AbstractContainerScreen<?> screen;
     private final Set<Slot> clickedDraggingSlots = Sets.newIdentityHashSet();
     private final Set<Slot> allDraggingSlots = Sets.newIdentityHashSet();
@@ -56,6 +71,7 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
     private ClickAction clickAction;
     private final Stack<ItemSlot> nestedStorageItem = new Stack<>();
     private OptionalInt nestedStorageItemSlot = OptionalInt.of(-1);
+    private SlotWidget lastSlotWidget;
 
     public ItemStorageMouseActions(AbstractContainerScreen<?> screen) {
         super(screen.minecraft);
@@ -145,18 +161,13 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
     }
 
     private void extractSlotHighlights(GuiGraphicsExtractor graphics, Function<SlotHighlight, SlotHighlight.HighlightExtractor> slotHighlight) {
-        graphics.pose().pushMatrix();
-        graphics.pose().translate(this.screen.leftPos, this.screen.topPos);
-        this.extractClickedDraggingSlotHighlights(graphics, slotHighlight.apply(SlotHighlight.HIGHLIGHT));
-        this.extractSlotWidgetToMoveHighlight(graphics, slotHighlight.apply(SlotHighlight.SOLID));
-        graphics.pose().popMatrix();
-    }
-
-    private void extractClickedDraggingSlotHighlights(GuiGraphicsExtractor graphics, SlotHighlight.HighlightExtractor extractor) {
         if (this.clickedDraggingSlots.isEmpty()) {
             return;
         }
 
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(this.screen.leftPos, this.screen.topPos);
+        SlotHighlight.HighlightExtractor extractor = slotHighlight.apply(SlotHighlight.HIGHLIGHT);
         SlotWidget slotWidget = this.screen.getSlotWidgetToMove();
         Slot slot = slotWidget != null ? slotWidget.slot() : null;
         for (Slot menuSlot : this.screen.getMenu().slots) {
@@ -167,20 +178,8 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
                 }
             }
         }
-    }
 
-    private void extractSlotWidgetToMoveHighlight(GuiGraphicsExtractor graphics, SlotHighlight.HighlightExtractor extractor) {
-        if (!ItemInteractions.CONFIG.get(ClientConfig.class).itemTooltipKeyboardNavigation.isUsed()) {
-            return;
-        }
-
-        SlotWidget slotWidget = this.screen.getFocusedSlotWidget();
-        Slot slot = slotWidget != null ? slotWidget.slot() : null;
-        if (slot == null || !this.matches(slot)) {
-            return;
-        }
-
-        extractor.extractRenderState(graphics, slot);
+        graphics.pose().popMatrix();
     }
 
     @Override
@@ -465,17 +464,7 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
     }
 
     @Override
-    public boolean onKeyPressed(KeyEvent event, OptionalInt slotIndex, ItemStack itemStack) {
-        SlotWidget slotWidget = this.screen.getFocusedSlotWidget();
-        Slot slot = slotWidget != null ? slotWidget.slot() : null;
-        if (!ItemInteractions.CONFIG.get(ClientConfig.class).itemTooltipKeyboardNavigation.isUsed()) {
-            if (slot != null) {
-                this.onStopHovering(slot, true);
-            }
-
-            return false;
-        }
-
+    public boolean onBeforeKeyPressed(KeyEvent event, OptionalInt slotIndex, ItemStack itemStack) {
         if (!ItemInteractions.CONFIG.get(ClientConfig.class).itemStorageTooltip.isUsed()) {
             return false;
         }
@@ -486,12 +475,14 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
 
         ItemStack storageItem = this.getStorageItem(slotIndex, itemStack);
         ItemStorageHolder storageHolder = ItemStorageHolder.ofItem(storageItem);
+        SlotWidget slotWidget = this.screen.getSlotWidgetToMove();
+        Slot slot = slotWidget != null ? slotWidget.slot() : null;
         if (!this.allowModification(storageHolder, slot, slotIndex, storageItem)) {
             return false;
         }
 
         if (ItemInteractions.CONFIG.get(ClientConfig.class).nestedItemTooltips) {
-            if (event.isSelection()) {
+            if (KeyMappingHelper.isKeyActiveAndMatches(PUSH_NESTED_ITEM_KEY_MAPPING, event)) {
                 if (this.pushNestedStorageItem(storageHolder, slotIndex, storageItem)) {
                     this.playUISound(SoundEvents.ITEM_FRAME_ADD_ITEM);
                 } else {
@@ -499,7 +490,7 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
                 }
 
                 return true;
-            } else if (event.key() == InputConstants.KEY_BACKSPACE) {
+            } else if (KeyMappingHelper.isKeyActiveAndMatches(POP_NESTED_ITEM_KEY_MAPPING, event)) {
                 if (this.popNestedStorageItem(slotIndex, itemStack)) {
                     this.playUISound(SoundEvents.ITEM_FRAME_REMOVE_ITEM);
                 } else {
@@ -512,19 +503,19 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
 
         int scrollX = 0;
         int scrollY = 0;
-        if (event.isLeft()) {
+        if (KeyMappingHelper.isKeyActiveAndMatches(SCROLL_CONTENTS_LEFT_KEY_MAPPING, event)) {
             scrollX--;
         }
 
-        if (event.isRight()) {
+        if (KeyMappingHelper.isKeyActiveAndMatches(SCROLL_CONTENTS_RIGHT_KEY_MAPPING, event)) {
             scrollX++;
         }
 
-        if (event.isUp()) {
+        if (KeyMappingHelper.isKeyActiveAndMatches(SCROLL_CONTENTS_UP_KEY_MAPPING, event)) {
             scrollY--;
         }
 
-        if (event.isDown()) {
+        if (KeyMappingHelper.isKeyActiveAndMatches(SCROLL_CONTENTS_DOWN_KEY_MAPPING, event)) {
             scrollY++;
         }
 
@@ -534,6 +525,18 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
         }
 
         return false;
+    }
+
+    @Override
+    public void onAfterKeyPressed(KeyEvent event, OptionalInt slotIndex, ItemStack itemStack) {
+        SlotWidget slotWidget = this.screen.getSlotWidgetToMove();
+        if (slotWidget != this.lastSlotWidget) {
+            if (this.lastSlotWidget != null) {
+                this.onStopHovering(this.lastSlotWidget.slot());
+            }
+
+            this.lastSlotWidget = slotWidget;
+        }
     }
 
     private ItemStack getStorageItem(OptionalInt slotIndex, ItemStack originalItem) {
@@ -584,15 +587,11 @@ public class ItemStorageMouseActions extends BundleMouseActions implements Custo
 
     @Override
     public void onStopHovering(Slot slot) {
-        this.onStopHovering(slot, false);
-    }
-
-    private void onStopHovering(Slot slot, boolean playUISound) {
         if (ItemInteractions.CONFIG.get(ClientConfig.class).itemHeldByCursorTooltip.isUsed()) {
             return;
         }
 
-        if (this.clearNestedStorageItem(slot.getItem()) && playUISound) {
+        if (this.clearNestedStorageItem(slot.getItem())) {
             this.playUISound(SoundEvents.ITEM_FRAME_REMOVE_ITEM);
         }
 

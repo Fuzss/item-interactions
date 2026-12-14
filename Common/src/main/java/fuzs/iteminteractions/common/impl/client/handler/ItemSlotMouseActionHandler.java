@@ -144,7 +144,7 @@ public class ItemSlotMouseActionHandler {
         if (!itemHeldByCursor.isEmpty()) {
             for (ItemSlotMouseAction mouseAction : getItemSlotMouseActions(screen)) {
                 if (mouseAction instanceof CustomItemSlotMouseAction customMouseAction && customMouseAction.matches(
-                        itemHeldByCursor) && customMouseAction.onKeyPressed(keyEvent,
+                        itemHeldByCursor) && customMouseAction.onBeforeKeyPressed(keyEvent,
                         OptionalInt.empty(),
                         itemHeldByCursor)) {
                     return EventResult.INTERRUPT;
@@ -152,18 +152,31 @@ public class ItemSlotMouseActionHandler {
             }
         }
 
-        SlotWidget slotWidget = screen.getFocusedSlotWidget();
+        SlotWidget slotWidget = screen.getSlotWidgetToMove();
         Slot slot = slotWidget != null ? slotWidget.slot() : null;
         if (slot != null && slot.hasItem()) {
             for (ItemSlotMouseAction mouseAction : getItemSlotMouseActions(screen)) {
                 if (mouseAction.matches(slot) && mouseAction instanceof CustomItemSlotMouseAction customMouseAction
-                        && customMouseAction.onKeyPressed(keyEvent, OptionalInt.of(slot.index), slot.getItem())) {
+                        && customMouseAction.onBeforeKeyPressed(keyEvent, OptionalInt.of(slot.index), slot.getItem())) {
                     return EventResult.INTERRUPT;
                 }
             }
         }
 
         return EventResult.PASS;
+    }
+
+    public static void onAfterKeyPress(AbstractContainerScreen<?> screen, KeyEvent keyEvent) {
+        // The item held by the cursor is never a slot widget.
+        SlotWidget slotWidget = screen.getSlotWidgetToMove();
+        Slot slot = slotWidget != null ? slotWidget.slot() : null;
+        if (slot != null && slot.hasItem()) {
+            for (ItemSlotMouseAction mouseAction : getItemSlotMouseActions(screen)) {
+                if (mouseAction.matches(slot) && mouseAction instanceof CustomItemSlotMouseAction customMouseAction) {
+                    customMouseAction.onAfterKeyPressed(keyEvent, OptionalInt.of(slot.index), slot.getItem());
+                }
+            }
+        }
     }
 
     public static List<ItemSlotMouseAction> getItemSlotMouseActions(AbstractContainerScreen<?> screen) {

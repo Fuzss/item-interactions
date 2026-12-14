@@ -26,7 +26,7 @@ public class ClientConfig implements ConfigCore {
             "Scroll vertically through contents shown on an item's tooltip. Otherwise, scrolling only works in horizontal directions.",
             "Select a modifier key required to be held to use vertical scrolling."
     })
-    public SimpleKeyType verticalTooltipScrolling = SimpleKeyType.NEVER;
+    public SimpleKeyType verticalTooltipScrolling = SimpleKeyType.SHIFT;
     @Config(description = "Show an plus sign indicator on container items when the item stack held by the cursor can be added.")
     public boolean itemStorageIndicator = true;
     @Config(description = "Show a bar on container items indicating the current fill level.")
@@ -45,11 +45,6 @@ public class ClientConfig implements ConfigCore {
             "The split scheme mirrors vanilla's bundle mechanics, while the single scheme maps everything to the right mouse button; providing more overall flexibility."
     })
     public ClickActionScheme controlScheme = ControlScheme.DEFAULT.controlScheme();
-    @Config(description = {
-            "Allow keyboard navigation on the current storage item tooltip. Use the arrow keys to navigate between items; and traverse through nested storage item contents.",
-            "Select a modifier key required to be held to use item tooltip navigation keys."
-    })
-    public SimpleKeyType itemTooltipKeyboardNavigation = SimpleKeyType.SHIFT;
     @Config(description = {
             "Allow navigating nested storage item contents by pressing any selection key while the respective item is highlighted on the current tooltip. Use backspace to return to the previous storage item contents.",
             "Contents are only shown visually; they cannot be interacted with."

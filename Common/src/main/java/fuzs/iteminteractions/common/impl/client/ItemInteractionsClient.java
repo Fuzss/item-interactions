@@ -4,6 +4,7 @@ import fuzs.iteminteractions.common.api.v2.client.gui.screens.inventory.tooltip.
 import fuzs.iteminteractions.common.api.v2.client.gui.screens.inventory.tooltip.ClientItemContentsTooltip;
 import fuzs.iteminteractions.common.api.v2.world.inventory.tooltip.BundleContentsTooltip;
 import fuzs.iteminteractions.common.api.v2.world.inventory.tooltip.ItemContentsTooltip;
+import fuzs.iteminteractions.common.impl.client.gui.ItemStorageMouseActions;
 import fuzs.iteminteractions.common.impl.client.gui.screens.inventory.tooltip.DynamicClientTooltipComponent;
 import fuzs.iteminteractions.common.impl.client.handler.ClientEventHandler;
 import fuzs.iteminteractions.common.impl.client.handler.ItemSlotMouseActionHandler;
@@ -48,6 +49,8 @@ public class ItemInteractionsClient implements ClientModConstructor {
                 .register(ItemSlotMouseActionHandler::onBeforeMouseScroll);
         ScreenKeyboardEvents.beforeKeyPress(AbstractContainerScreen.class)
                 .register(ItemSlotMouseActionHandler::onBeforeKeyPress);
+        ScreenKeyboardEvents.afterKeyPress(AbstractContainerScreen.class)
+                .register(ItemSlotMouseActionHandler::onAfterKeyPress);
         PlaySoundEvents.AT_ENTITY.register(ClientEventHandler::onPlaySoundAtEntity);
         ItemTooltipCallback.EVENT.register(ClientEventHandler::onItemTooltip);
         ClientPlayerNetworkEvents.LEAVE.register(ClientEventHandler::onPlayerLeave);
@@ -57,6 +60,12 @@ public class ItemInteractionsClient implements ClientModConstructor {
     public void onRegisterKeyMappings(KeyMappingsContext context) {
         context.registerKeyMapping(ItemStorageTooltip.KEY_MAPPING, KeyActivationContext.SCREEN);
         context.registerKeyMapping(ItemHeldByCursorTooltip.KEY_MAPPING, KeyActivationContext.SCREEN);
+        context.registerKeyMapping(ItemStorageMouseActions.SCROLL_CONTENTS_UP_KEY_MAPPING, KeyActivationContext.SCREEN);
+        context.registerKeyMapping(ItemStorageMouseActions.SCROLL_CONTENTS_DOWN_KEY_MAPPING, KeyActivationContext.SCREEN);
+        context.registerKeyMapping(ItemStorageMouseActions.SCROLL_CONTENTS_LEFT_KEY_MAPPING, KeyActivationContext.SCREEN);
+        context.registerKeyMapping(ItemStorageMouseActions.SCROLL_CONTENTS_RIGHT_KEY_MAPPING, KeyActivationContext.SCREEN);
+        context.registerKeyMapping(ItemStorageMouseActions.PUSH_NESTED_ITEM_KEY_MAPPING, KeyActivationContext.SCREEN);
+        context.registerKeyMapping(ItemStorageMouseActions.POP_NESTED_ITEM_KEY_MAPPING, KeyActivationContext.SCREEN);
     }
 
     @Override
