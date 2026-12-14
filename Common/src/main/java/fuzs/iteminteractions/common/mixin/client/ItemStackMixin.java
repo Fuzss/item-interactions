@@ -15,7 +15,6 @@ import java.util.Optional;
 
 @Mixin(ItemStack.class)
 abstract class ItemStackMixin {
-
     @Inject(method = "getTooltipImage", at = @At("HEAD"), cancellable = true)
     public void getTooltipImage(CallbackInfoReturnable<Optional<TooltipComponent>> callback) {
         ItemStack itemStack = ItemStack.class.cast(this);

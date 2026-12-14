@@ -12,12 +12,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(GuiGraphicsExtractor.class)
 abstract class GuiGraphicsExtractorMixin {
-
     @Inject(method = "itemDecorations(Lnet/minecraft/client/gui/Font;Lnet/minecraft/world/item/ItemStack;IILjava/lang/String;)V",
             at = @At("TAIL"))
-    public void itemDecorations(Font font, ItemStack itemStack, int x, int y, @Nullable String countText, CallbackInfo callback) {
-        if (!itemStack.isEmpty()) {
-            ItemDecorationsHelper.extractItemDecorations(GuiGraphicsExtractor.class.cast(this), font, itemStack, x, y);
+    public void itemDecorations(Font font, ItemStack itemStack, int x, int y, @Nullable String overrideItemCount, CallbackInfo callback) {
+        if (itemStack.isEmpty()) {
+            return;
         }
+
+        ItemDecorationsHelper.extractItemDecorations((GuiGraphicsExtractor) (Object) this, font, itemStack, x, y);
     }
 }
