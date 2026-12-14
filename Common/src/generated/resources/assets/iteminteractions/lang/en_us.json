@@ -8,6 +8,12 @@
   "item.iteminteractions.container.tooltip.shift": "Shift",
   "item.iteminteractions.container.tooltip.toggle": "Toggle",
   "key.category.iteminteractions.main": "Item Interactions",
+  "key.iteminteractions.pop_nested_item": "Return to Previous Contents",
+  "key.iteminteractions.push_nested_item": "Open Nested Item Contents",
+  "key.iteminteractions.scroll_contents_down": "Scroll Contents Down",
+  "key.iteminteractions.scroll_contents_left": "Scroll Contents Left",
+  "key.iteminteractions.scroll_contents_right": "Scroll Contents Right",
+  "key.iteminteractions.scroll_contents_up": "Scroll Contents Up",
   "key.iteminteractions.toggle_item_contents_tooltip": "Toggle Item Storage Tooltip",
   "key.iteminteractions.toggle_item_held_by_cursor_tooltip": "Toggle Item Held By Cursor Tooltip"
 }
