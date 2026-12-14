@@ -60,9 +60,8 @@ public interface ClientItemStorageTooltip extends ClientTooltipComponent, Select
      * @param x        the x position of the tooltip
      * @param y        the y position of the tooltip
      * @param w        the width of the tooltip
-     *
      * @see ClientBundleTooltip#extractSelectedItemTooltip(Font, GuiGraphicsExtractor, int, int, int)
-     * @see GuiGraphicsExtractor#tooltip(Font, List, int, int, ClientTooltipPositioner, Identifier, boolean)
+     * @see GuiGraphicsExtractor#tooltip(Font, List, int, int, ClientTooltipPositioner, Identifier, int)
      */
     default void extractSelectedItemTooltip(Font font, GuiGraphicsExtractor graphics, int x, int y, int w) {
         ItemStack selectedItem = this.getSelectedItem();

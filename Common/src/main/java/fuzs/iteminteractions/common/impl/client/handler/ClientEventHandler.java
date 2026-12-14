@@ -29,8 +29,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ContainerInput;
-import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -103,7 +101,7 @@ public class ClientEventHandler {
      * <p>
      * All screens sending the normal click packet are handled via
      * {@link MultiPlayerGameMode#handleInventoryButtonClick(int, int)}, only the creative screen needs additional
-     * handling which happens in {@link AbstractContainerScreen#onMouseClickAction(Slot, ContainerInput)}.
+     * handling.
      * <p>
      * While the latter option works for all screens, we keep both to be extra safe, especially with other mods.
      *
