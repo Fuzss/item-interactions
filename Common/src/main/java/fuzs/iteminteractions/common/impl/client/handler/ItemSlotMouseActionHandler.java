@@ -180,6 +180,6 @@ public class ItemSlotMouseActionHandler {
     }
 
     public static List<ItemSlotMouseAction> getItemSlotMouseActions(AbstractContainerScreen<?> screen) {
-        return ((ItemStorageScreen) screen).iteminteractions$getItemSlotMouseActions().getAll();
+        return ((ItemStorageScreen) screen).iteminteractions$getMouseActions();
     }
 }

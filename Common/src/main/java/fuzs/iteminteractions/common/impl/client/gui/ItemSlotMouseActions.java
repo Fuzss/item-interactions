@@ -22,7 +22,7 @@ public final class ItemSlotMouseActions implements ItemSlotMouseAction {
         this.mouseActions = List.copyOf(mouseActions);
     }
 
-    public List<ItemSlotMouseAction> getAll() {
+    public List<ItemSlotMouseAction> getMouseActions() {
         return this.mouseActions;
     }
 

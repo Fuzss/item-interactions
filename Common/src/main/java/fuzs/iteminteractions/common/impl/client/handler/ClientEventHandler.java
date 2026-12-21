@@ -5,6 +5,7 @@ import fuzs.iteminteractions.common.api.v2.client.gui.screens.inventory.tooltip.
 import fuzs.iteminteractions.common.api.v2.world.item.storage.ItemStorageHolder;
 import fuzs.iteminteractions.common.impl.ItemInteractions;
 import fuzs.iteminteractions.common.impl.client.gui.CustomItemSlotMouseAction;
+import fuzs.iteminteractions.common.impl.client.gui.ItemStorageScreen;
 import fuzs.iteminteractions.common.impl.config.ClientConfig;
 import fuzs.iteminteractions.common.impl.init.ModRegistry;
 import fuzs.iteminteractions.common.impl.network.client.ServerboundContainerClientInputMessage;
@@ -43,6 +44,10 @@ public class ClientEventHandler {
     private static final Set<SoundEvent> BUNDLE_SOUNDS = Set.of(SoundEvents.BUNDLE_INSERT,
             SoundEvents.BUNDLE_INSERT_FAIL,
             SoundEvents.BUNDLE_REMOVE_ONE);
+
+    public static void onBeforeInit(AbstractContainerScreen<?> screen, int screenWidth, int screenHeight) {
+        ((ItemStorageScreen) screen).iteminteractions$initMouseActions();
+    }
 
     public static EventResult onPlaySoundAtEntity(Level level, Entity entity, MutableValue<Holder<SoundEvent>> soundEvent, MutableValue<SoundSource> soundSource, MutableFloat soundVolume, MutableFloat soundPitch) {
         // Prevent the bundle sounds from being spammed when dragging.

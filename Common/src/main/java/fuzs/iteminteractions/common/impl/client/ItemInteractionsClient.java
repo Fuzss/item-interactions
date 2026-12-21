@@ -35,6 +35,8 @@ public class ItemInteractionsClient implements ClientModConstructor {
                 .register(ItemHeldByCursorTooltip::onBeforeKeyPressed);
         ScreenKeyboardEvents.beforeKeyPress(AbstractContainerScreen.class)
                 .register(ItemStorageTooltip::onBeforeKeyPressed);
+        ScreenEvents.beforeInit(AbstractContainerScreen.class)
+                .register(ClientEventHandler::onBeforeInit);
         ScreenEvents.afterBackground(AbstractContainerScreen.class)
                 .register(ItemSlotMouseActionHandler::onAfterBackground);
         ScreenEvents.afterForeground(AbstractContainerScreen.class)
